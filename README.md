@@ -104,7 +104,7 @@ The commit instructions tell the model not to hard-wrap: each paragraph and bull
 | `wenyan-lite` | Lite in classical Chinese style |
 | `wenyan-full` | Full classical Chinese style |
 | `wenyan-ultra` | Ultra classical Chinese style |
-| `off` / `normal` | Disable caveman |
+| `off` / `normal` / `stop` | Disable caveman |
 
 ## Companion Plugin
 

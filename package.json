@@ -19,6 +19,7 @@
   "homepage": "https://github.com/argabor/caveman-opencode-plugin#readme",
   "scripts": {
     "build": "tsc && bun run build.ts",
+    "prepack": "bun run build",
     "test": "bun test",
     "test:watch": "bun test --watch"
   },

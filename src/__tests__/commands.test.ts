@@ -15,8 +15,9 @@ describe('runModeCommand', () => {
     expect(runModeCommand(' Lite ', 'off').mode).toBe('lite')
   })
 
-  it('treats normal as off', () => {
+  it('treats normal and stop as off', () => {
     expect(runModeCommand('normal', 'full').mode).toBe('off')
+    expect(runModeCommand('stop', 'full').mode).toBe('off')
   })
 
   it('rejects an unknown mode without changing the current one', () => {

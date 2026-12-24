@@ -34,4 +34,4 @@ Wrong: "feat: add a new endpoint to get user profile information from the databa
 Diff: breaking API change
 Correct: "feat(api)!: rename /v1/orders to /v1/checkout\n\nBREAKING CHANGE: clients on /v1/orders must migrate to /v1/checkout before 2026-06-01. Old route returns 410 after that date."
 
-Boundaries: only generates commit message. Does not run git commit, does not stage files. Output as code block ready to paste. Applies to this request only.`
+Boundaries: only generates commit message. Do not stage, commit or amend changes. Output as code block ready to paste. Applies to this request only.`

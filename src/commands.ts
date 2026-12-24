@@ -58,7 +58,7 @@ export function runModeCommand(args: string, current: CavemanMode): ModeResult {
   const requested = args.trim().toLowerCase()
   if (!requested) return { message: `Caveman mode: ${current}. Available: ${CAVEMAN_MODES.join(', ')}` }
 
-  const mode = requested === 'normal' ? 'off' : requested
+  const mode = requested === 'normal' || requested === 'stop' ? 'off' : requested
   if (!isCavemanMode(mode)) {
     return { message: `Unknown caveman mode "${requested}", still ${current}. Available: ${CAVEMAN_MODES.join(', ')}` }
   }
