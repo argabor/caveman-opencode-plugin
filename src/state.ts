@@ -12,26 +12,26 @@ export interface ModeStore {
   set(sessionID: string, mode: CavemanMode): Promise<void>
 }
 
+/** V1 has no plugin storage, so its modes last until the process exits. */
+export function memoryStorage(): ModeStorage {
+  const data = new Map<string, string>()
+  return {
+    get: async (key) => data.get(key),
+    set: async (key, value) => void data.set(key, value),
+  }
+}
+
 /**
  * Holds the mode the user explicitly chose in each session. Sessions without a
- * choice follow `defaultMode`. Without `storage` (V1) modes live in memory only.
+ * choice follow `defaultMode`.
  */
-export function createModeStore(storage?: ModeStorage): ModeStore {
-  const cache = new Map<string, CavemanMode | undefined>()
+export function createModeStore(storage: ModeStorage): ModeStore {
   const key = (sessionID: string) => `mode/${sessionID}`
-
   return {
     async get(sessionID, defaultMode) {
-      if (!cache.has(sessionID)) {
-        const stored = await storage?.get(key(sessionID))
-        // A concurrent set() wins over the value read from storage.
-        if (!cache.has(sessionID)) cache.set(sessionID, isCavemanMode(stored) ? stored : undefined)
-      }
-      return cache.get(sessionID) ?? defaultMode
+      const stored = await storage.get(key(sessionID))
+      return isCavemanMode(stored) ? stored : defaultMode
     },
-    async set(sessionID, mode) {
-      cache.set(sessionID, mode)
-      await storage?.set(key(sessionID), mode)
-    },
+    set: (sessionID, mode) => storage.set(key(sessionID), mode),
   }
 }

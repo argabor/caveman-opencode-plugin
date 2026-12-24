@@ -6,6 +6,8 @@ import { REVIEW_INSTRUCTION } from './skills/review'
 /** A command that runs the model with hidden instructions. */
 export interface PromptCommand {
   name: string
+  /** Differs from `name` so an installed skill named like the command cannot replace it. */
+  skillID: string
   feature: keyof CavemanFeatures
   description: string
   instruction: string
@@ -17,12 +19,14 @@ export const MODE_DESCRIPTION = `Switch caveman mode (${CAVEMAN_MODES.join(', ')
 const PROMPT_COMMANDS: PromptCommand[] = [
   {
     name: 'caveman-commit',
+    skillID: 'caveman-plugin-commit',
     feature: 'commit',
     description: 'Write a terse Conventional Commits message',
     instruction: COMMIT_INSTRUCTION,
   },
   {
     name: 'caveman-review',
+    skillID: 'caveman-plugin-review',
     feature: 'review',
     description: 'Review code with one line per finding',
     instruction: REVIEW_INSTRUCTION,

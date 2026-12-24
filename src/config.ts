@@ -96,6 +96,12 @@ function mergeConfig(base: CavemanConfig, overlay: Partial<CavemanConfig>): Cave
   return out
 }
 
+/** The session directory when it has its own caveman.json, otherwise the repository root. */
+export function findProjectDir(directory?: string, root?: string): string | undefined {
+  if (directory && existsSync(join(directory, 'caveman.json'))) return directory
+  return root || directory
+}
+
 export function loadConfig(paths?: ConfigPaths): ConfigLoadResult {
   const home = process.env.HOME ?? homedir()
   const configHome = paths?.configHome ?? process.env.XDG_CONFIG_HOME ?? join(home, '.config')

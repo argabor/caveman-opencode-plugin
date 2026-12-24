@@ -111,10 +111,10 @@ Behavior mirrors [JuliusBrussee/caveman](https://github.com/JuliusBrussee/cavema
 
 Plugin looks for `caveman.json` in this order:
 
-1. `./caveman.json` (project root)
+1. `./caveman.json` (the directory OpenCode runs in, otherwise the repository root)
 2. `$XDG_CONFIG_HOME/opencode/caveman.json` (global, defaults to `~/.config/opencode/caveman.json`)
 
-Both files are merged per key, so a global `defaultMode` is kept unless the project file sets its own. The project file takes precedence over global for the keys it contains.
+Both files are merged per key, so a global `defaultMode` is kept unless the project file sets its own. The project file takes precedence over global for the keys it contains. Changes apply immediately, except that turning on a command that was off at startup needs a plugin reload (`/reload` on V2).
 
 ## Commands
 
@@ -124,15 +124,15 @@ Both files are merged per key, so a global `defaultMode` is kept unless the proj
 | `/caveman-commit [diff or hint]` | Write a Conventional Commits message. Without a diff it looks at the staged or uncommitted changes (Git or SVN). |
 | `/caveman-review [code, path or hint]` | Review code with one line per finding. Without arguments it reviews the uncommitted changes. |
 
-The transcript shows only what you typed, for example `/caveman-commit fix login redirect`; the instructions go to the model separately. On V2, switching mode does not start a model turn.
+For commit and review, your message contains only what you typed, for example `/caveman-commit fix login redirect`; the instructions go to the model separately. OpenCode V2 marks the message with a small skill badge. On V2, switching mode shows a one-line confirmation and does not start a model turn.
 
-Commit messages are never hard-wrapped: each paragraph and bullet stays on one line, however long.
+The commit instructions tell the model not to hard-wrap: each paragraph and bullet stays on one line, however long.
 
 ## Modes
 
 | Mode | Description |
 |------|-------------|
-| `lite` | Light compression, keep some filler |
+| `lite` | Light compression: no filler, but full sentences |
 | `full` | Full caveman rules |
 | `ultra` | Maximum brevity |
 | `wenyan-lite` | Lite in classical Chinese style |
