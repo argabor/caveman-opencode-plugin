@@ -28,6 +28,7 @@ const cavemanV1: Plugin = async (input) => {
   logConfigOnce(projectDir())
 
   const modes = createModeStore(memoryStorage())
+  const registered = new Set<string>()
 
   const hooks: Hooks = {
     config: async (opencodeConfig) => {
@@ -35,9 +36,11 @@ const cavemanV1: Plugin = async (input) => {
       opencodeConfig.command ??= {}
       for (const name of modeCommands(config)) {
         opencodeConfig.command[name] = { template: '', description: MODE_DESCRIPTION }
+        registered.add(name)
       }
       for (const command of promptCommands(config)) {
         opencodeConfig.command[command.name] = { template: '', description: command.description }
+        registered.add(command.name)
       }
     },
 
@@ -59,7 +62,11 @@ const cavemanV1: Plugin = async (input) => {
         text.push({ text: result.message })
       } else {
         const command = promptCommands(config).find((item) => item.name === event.command)
-        if (!command) return
+        if (!command) {
+          // Returning would send the bare arguments to the model.
+          if (registered.has(event.command)) throw new Error(`/${event.command} is disabled in caveman.json`)
+          return
+        }
         // Synthetic parts reach the model but are hidden from the transcript.
         text.push({ text: visibleText(command.name, args) }, { text: command.instruction, synthetic: true })
       }

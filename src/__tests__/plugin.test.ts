@@ -128,6 +128,18 @@ describe('V1', () => {
     ])
   })
 
+  it('rejects a registered command once caveman.json disables it', async () => {
+    const hooks = await plugin.server({ directory } as any)
+    await hooks.config!({} as any)
+    writeConfig({ caveman: false, commit: false, review: false })
+    const run = (command: string) =>
+      hooks['command.execute.before']!({ command, sessionID: 's', arguments: 'x' }, { parts: [] })
+    await expect(run('caveman')).rejects.toThrow('disabled')
+    await expect(run('caveman-commit')).rejects.toThrow('disabled')
+    // Never registered by this plugin, so it may belong to the user.
+    await run('caveman-review')
+  })
+
   it('leaves foreign commands alone', async () => {
     const hooks = await plugin.server({ directory } as any)
     const parts: any[] = [{ type: 'text', text: 'x' }]
