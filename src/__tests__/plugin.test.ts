@@ -31,13 +31,13 @@ async function loadPlugin(location: object = { directory, project: { directory }
   const prompts: any[] = []
   const synthetic: any[] = []
   const stored = new Map<string, unknown>()
-  let context: any
+  const hooks = new Map<string, any>()
   await plugin.setup({
     location,
     options: {},
     storage: { get: async (k: string) => stored.get(k), set: async (k: string, v: string) => void stored.set(k, v) },
     session: {
-      hook: async (_name: string, callback: any) => void (context = callback),
+      hook: async (name: string, callback: any) => void hooks.set(name, callback),
       prompt: async (input: any) => void prompts.push(input),
       synthetic: async (input: any) => void synthetic.push(input),
     },
@@ -46,10 +46,11 @@ async function loadPlugin(location: object = { directory, project: { directory }
   } as any)
   const system = async (sessionID: string) => {
     const event = { sessionID, system: [] as { text: string }[] }
-    await context(event)
+    await hooks.get('context')(event)
     return event.system.map((part) => part.text).join('\n')
   }
-  return { commands, skills, prompts, synthetic, system }
+  const say = (sessionID: string, text: string) => hooks.get('prompt')({ sessionID, prompt: { text } })
+  return { commands, skills, prompts, synthetic, system, say }
 }
 
 describe('plugin', () => {
@@ -86,6 +87,27 @@ describe('plugin', () => {
       { sessionID: 's', text: '/caveman-commit fix login', skills: [{ id: 'caveman-plugin-commit' }], delivery: 'steer' },
     ])
     expect(skills.get('caveman-plugin-commit').content).toBe(COMMIT_INSTRUCTION)
+  })
+
+  it('attaches the review instructions as a skill instead of prompt text', async () => {
+    writeConfig({})
+    const { commands, prompts } = await loadPlugin()
+    await commands.get('caveman-review').execute({ sessionID: 's', prompt: { text: 'a.ts' }, delivery: 'steer' })
+    expect(prompts).toEqual([
+      { sessionID: 's', text: '/caveman-review a.ts', skills: [{ id: 'caveman-plugin-review' }], delivery: 'steer' },
+    ])
+  })
+
+  it('turns the stored mode off when the user says so, and only then', async () => {
+    const { commands, synthetic, system, say } = await loadPlugin()
+    const run = (text: string) => commands.get('caveman').execute({ sessionID: 's', prompt: { text }, delivery: 'steer' })
+    await run('full')
+    await say('s', 'Why does "stop caveman" exist?')
+    expect(await system('s')).toContain('Full intensity')
+    await say('s', 'Stop caveman. Explain it again.')
+    expect(await system('s')).toBe('')
+    await run('')
+    expect(synthetic.at(-1).description).toContain('Caveman mode: off')
   })
 
   it('switches mode without starting a model turn', async () => {

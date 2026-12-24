@@ -4,7 +4,7 @@ import type { CommandInvocation } from '@opencode/plugin/promise/command'
 import { findProjectDir, loadConfig } from './config'
 import { createModeStore } from './state'
 import { getCavemanSystemInstruction } from './skills/caveman'
-import { MODE_DESCRIPTION, modeCommands, promptCommands, runModeCommand, visibleText } from './commands'
+import { MODE_DESCRIPTION, isStopPhrase, modeCommands, promptCommands, runModeCommand, visibleText } from './commands'
 
 let configLogged = false
 
@@ -60,6 +60,13 @@ const plugin: Plugin.Plugin = {
 
     const modes = createModeStore(ctx.storage)
     const config = readConfig()
+
+    await ctx.session.hook('prompt', async (event) => {
+      if (!isStopPhrase(event.prompt.text)) return
+      const live = readConfig()
+      if (modeCommands(live).length === 0) return
+      if ((await modes.get(event.sessionID, live.defaultMode)) !== 'off') await modes.set(event.sessionID, 'off')
+    })
 
     await ctx.session.hook('context', async (event) => {
       const live = readConfig()

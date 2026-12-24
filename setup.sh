@@ -24,11 +24,11 @@ echo ""
 # Choose location
 echo "Where to create config?"
 echo "  1) Project root (./$CONFIG_NAME)"
-echo "  2) Global (~/.config/opencode/$CONFIG_NAME)"
+echo "  2) Global (${XDG_CONFIG_HOME:-$HOME/.config}/opencode/$CONFIG_NAME)"
 location=$(ask "Choose" "1")
 
 if [ "$location" = "2" ]; then
-  config_dir="$HOME/.config/opencode"
+  config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
   mkdir -p "$config_dir"
   config_path="$config_dir/$CONFIG_NAME"
 else

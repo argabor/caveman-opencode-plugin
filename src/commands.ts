@@ -47,6 +47,11 @@ export function visibleText(name: string, args: string): string {
   return args ? `/${name} ${args}` : `/${name}`
 }
 
+/** Whether a prompt opens with the phrase that turns the mode off, such as "stop caveman. Explain again." */
+export function isStopPhrase(text: string): boolean {
+  return /^\s*(stop caveman|normal mode)\s*([.!,;:\n]|$)/i.test(text)
+}
+
 export interface ModeResult {
   /** Mode to store; absent when the command did not change it. */
   mode?: CavemanMode

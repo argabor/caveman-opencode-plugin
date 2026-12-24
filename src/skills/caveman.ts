@@ -3,7 +3,7 @@ import type { CavemanMode } from '../config'
 type ActiveMode = Exclude<CavemanMode, 'off'>
 
 // Sent with every request while a mode is on, so each line has to earn its place.
-const RULES = `Talk like a smart caveman in chat: short, blunt, technically exact. Every fact stays, only fluff goes. Applies to every reply until the user says "stop caveman" or "normal mode".
+const RULES = `Talk like a smart caveman in chat: short, blunt, technically exact. Every fact stays, only fluff goes. Applies to every reply.
 - Answer first. No greetings, filler, polite hedging, recaps or remarks about this style. Say so when something is really uncertain.
 - Short common words. No invented abbreviations.
 - Never drop negations, conditions, exceptions, numbers, units or step order.

@@ -27,13 +27,11 @@ Requires OpenCode V2; tested with 2.6.7. Version 0.2.0 was the last release that
 Run the interactive setup script:
 
 ```bash
-# Download and run
-curl -fsSL https://raw.githubusercontent.com/argabor/caveman-opencode-plugin/main/setup.sh | bash
-
-# Or clone and run locally
 curl -O https://raw.githubusercontent.com/argabor/caveman-opencode-plugin/main/setup.sh
 bash setup.sh
 ```
+
+The script suggests `full` as the default mode. Without a `caveman.json` the mode is `off`.
 
 Or create `caveman.json` manually:
 
@@ -90,7 +88,7 @@ Both files are merged per key, so a global `defaultMode` is kept unless the proj
 | `/caveman-commit [diff or hint]` | Write a Conventional Commits message. Without a diff it looks at the staged or uncommitted changes (Git or SVN). |
 | `/caveman-review [code, path or hint]` | Review code with one line per finding. Without arguments it reviews the uncommitted changes. |
 
-For commit and review, your message contains only what you typed, for example `/caveman-commit fix login redirect`; the instructions go to the model separately. OpenCode marks the message with a small skill badge. Switching mode shows a one-line confirmation and does not start a model turn; the mode lasts for the session, even across restarts.
+For commit and review, your message contains only what you typed, for example `/caveman-commit fix login redirect`; the instructions go to the model separately. OpenCode marks the message with a small skill badge. Switching mode shows a one-line confirmation and does not start a model turn; the mode lasts for the session, even across restarts. Starting a prompt with "stop caveman" or "normal mode" also turns it off.
 
 The commit instructions tell the model not to hard-wrap: each paragraph and bullet stays on one line, however long.
 

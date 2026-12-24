@@ -8,4 +8,4 @@
 
 ## Reporting a Vulnerability
 
-Report vulnerabilities to the repository maintainer via GitHub private vulnerability reporting or email. Expect an initial response within 7 days.
+Report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/argabor/caveman-opencode-plugin/security/advisories/new). Expect an initial response within 7 days.

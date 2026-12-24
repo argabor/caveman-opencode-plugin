@@ -4,6 +4,8 @@ Input:
 - Text after /caveman-review is code, a diff, a path, a revision, or extra guidance. Use it.
 - Nothing given: review the uncommitted changes. Inspect them read-only (git diff HEAD, or svn diff in SVN working copies).
 - Read surrounding code when a finding depends on it. No findings: say so.
+- Write in the language of the user's conversation unless asked otherwise.
+- Start with the first finding. No introduction, summary or praise.
 
 Format: L<line>: <problem>. <fix>. — or <file>:L<line>: ... when reviewing multi-file diffs.
 Never hard-wrap: each finding stays on one line, however long.
@@ -17,7 +19,7 @@ Severity prefixes (use when severity varies across comments):
 Drop:
 - "I noticed that...", "It seems like...", "You might want to consider..."
 - "This is just a suggestion but..." — use nit: instead
-- "Great work!", "Looks good overall but..." — say once at top, not per comment
+- "Great work!", "Looks good overall but..."
 - Restating what the line does — reviewer can read the diff
 - Hedging ("perhaps", "maybe", "I think") — if unsure use q:
 
