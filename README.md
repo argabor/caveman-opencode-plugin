@@ -2,31 +2,17 @@
 
 Caveman communication mode plugin for [opencode](https://opencode.ai). Adapts [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) into hook-based plugin.
 
-> Fork of [`caveman-opencode-plugin`](https://www.npmjs.com/package/caveman-opencode-plugin) by dantesCode, adding **OpenCode V2 support** (dual-generation export). Published under the `@argabor` scope.
+> Fork of [`caveman-opencode-plugin`](https://www.npmjs.com/package/caveman-opencode-plugin) by dantesCode, ported to **OpenCode V2**. Published under the `@argabor` scope.
 
 ## Installation
 
 ```bash
-# Global install
-opencode plugin @argabor/caveman-opencode-plugin@latest --global
-
-# Or local install
-opencode plugin @argabor/caveman-opencode-plugin@latest
+opencode plugin add @argabor/caveman-opencode-plugin
 ```
 
 **NPM:** https://www.npmjs.com/package/@argabor/caveman-opencode-plugin
 
-Add to `opencode.json`.
-
-OpenCode V1:
-
-```json
-{
-  "plugin": ["@argabor/caveman-opencode-plugin"]
-}
-```
-
-OpenCode V2:
+This adds it to your global `opencode.json`. To enable it for one project only, add it to that project's `opencode.json` instead:
 
 ```json
 {
@@ -34,27 +20,7 @@ OpenCode V2:
 }
 ```
 
-## OpenCode V2 support
-
-This package is dual-generation: one default export provides both implementations.
-
-- V1 calls `server()` — requires OpenCode `>= 1.18.29` for the object entrypoint.
-- V2 reads `id` + `setup()` and ignores `server()`.
-
-The V2 half uses the V2 domain APIs:
-
-- `ctx.session.hook("context", ...)` replaces the V1 `experimental.chat.system.transform` hook for system-prompt injection.
-- `ctx.command.transform(...)` replaces the V1 `config` + `command.execute.before` pair for the `/caveman*` commands.
-- `ctx.skill.transform(...)` registers the commit and review instructions as skills, so the commands can attach them without copying them into your prompt.
-- `ctx.storage` keeps the mode you chose for a session across restarts.
-
-The V2 half is tested with OpenCode 2.6.7.
-
-`caveman.json` is read from the same locations on both generations (project root, then `$XDG_CONFIG_HOME/opencode/`).
-
-> On V1 hosts `>= 1.17.10` an embedded V2 core may also invoke `setup()` in a
-> registration-only pass, which can add extra `[v2]` log lines. It does not
-> change V1 behavior.
+Requires OpenCode V2; tested with 2.6.7. Version 0.2.0 was the last release that loads on OpenCode V1.
 
 ## Setup
 
@@ -114,7 +80,7 @@ Plugin looks for `caveman.json` in this order:
 1. `./caveman.json` (the directory OpenCode runs in, otherwise the repository root)
 2. `$XDG_CONFIG_HOME/opencode/caveman.json` (global, defaults to `~/.config/opencode/caveman.json`)
 
-Both files are merged per key, so a global `defaultMode` is kept unless the project file sets its own. The project file takes precedence over global for the keys it contains. Changes apply immediately, except that turning on a command that was off at startup needs a plugin reload (`/reload` on V2).
+Both files are merged per key, so a global `defaultMode` is kept unless the project file sets its own. The project file takes precedence over global for the keys it contains. Changes apply immediately, except that turning on a command that was off at startup needs `/reload`.
 
 ## Commands
 
@@ -124,7 +90,7 @@ Both files are merged per key, so a global `defaultMode` is kept unless the proj
 | `/caveman-commit [diff or hint]` | Write a Conventional Commits message. Without a diff it looks at the staged or uncommitted changes (Git or SVN). |
 | `/caveman-review [code, path or hint]` | Review code with one line per finding. Without arguments it reviews the uncommitted changes. |
 
-For commit and review, your message contains only what you typed, for example `/caveman-commit fix login redirect`; the instructions go to the model separately. OpenCode V2 marks the message with a small skill badge. On V2, switching mode shows a one-line confirmation and does not start a model turn.
+For commit and review, your message contains only what you typed, for example `/caveman-commit fix login redirect`; the instructions go to the model separately. OpenCode marks the message with a small skill badge. Switching mode shows a one-line confirmation and does not start a model turn; the mode lasts for the session, even across restarts.
 
 The commit instructions tell the model not to hard-wrap: each paragraph and bullet stays on one line, however long.
 

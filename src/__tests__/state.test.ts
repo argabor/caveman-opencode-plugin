@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'bun:test'
-import { createModeStore, memoryStorage } from '../state'
+import { createModeStore } from '../state'
+
+function memoryStorage() {
+  const data = new Map<string, string>()
+  return {
+    get: async (key: string) => data.get(key),
+    set: async (key: string, value: string) => void data.set(key, value),
+  }
+}
 
 describe('createModeStore', () => {
   it('follows the default until the user picks a mode', async () => {

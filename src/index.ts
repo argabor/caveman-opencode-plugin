@@ -1,8 +1,8 @@
-import type { Plugin, Hooks } from '@opencode-ai/plugin'
-import type { Part } from '@opencode-ai/sdk'
-import type { V2Mention, V2Plugin, V2PluginContext, V2PromptInput } from './v2/types'
+// Types only: the host provides the plugin context, so nothing is needed at runtime.
+import type { Plugin, Skill } from '@opencode/plugin'
+import type { CommandInvocation } from '@opencode/plugin/promise/command'
 import { findProjectDir, loadConfig } from './config'
-import { createModeStore, memoryStorage } from './state'
+import { createModeStore } from './state'
 import { getCavemanSystemInstruction } from './skills/caveman'
 import { MODE_DESCRIPTION, modeCommands, promptCommands, runModeCommand, visibleText } from './commands'
 
@@ -18,72 +18,9 @@ function logConfigOnce(projectDir?: string): void {
   }
 }
 
-// ---------------------------------------------------------------------------
-// V1 implementation - used by OpenCode 1.x (>= 1.18.29, which supports the
-// object entrypoint).
-// ---------------------------------------------------------------------------
-const cavemanV1: Plugin = async (input) => {
-  const projectDir = () => findProjectDir(input?.directory, input?.worktree)
-  const readConfig = () => loadConfig({ projectDir: projectDir() }).config
-  logConfigOnce(projectDir())
+type Prompt = CommandInvocation['prompt']
+type Mention = NonNullable<NonNullable<Prompt['files']>[number]['mention']>
 
-  const modes = createModeStore(memoryStorage())
-  const registered = new Set<string>()
-
-  const hooks: Hooks = {
-    config: async (opencodeConfig) => {
-      const config = readConfig()
-      opencodeConfig.command ??= {}
-      for (const name of modeCommands(config)) {
-        opencodeConfig.command[name] = { template: '', description: MODE_DESCRIPTION }
-        registered.add(name)
-      }
-      for (const command of promptCommands(config)) {
-        opencodeConfig.command[command.name] = { template: '', description: command.description }
-        registered.add(command.name)
-      }
-    },
-
-    'experimental.chat.system.transform': async (event, output) => {
-      const config = readConfig()
-      if (!config.enabled || !config.features.caveman || !event.sessionID) return
-      const mode = await modes.get(event.sessionID, config.defaultMode)
-      if (mode !== 'off') output.system.push(getCavemanSystemInstruction(mode))
-    },
-
-    'command.execute.before': async (event, output) => {
-      const config = readConfig()
-      const args = event.arguments.trim()
-      const text: { text: string; synthetic?: boolean }[] = []
-
-      if (modeCommands(config).includes(event.command)) {
-        const result = runModeCommand(args, await modes.get(event.sessionID, config.defaultMode))
-        if (result.mode) await modes.set(event.sessionID, result.mode)
-        text.push({ text: result.message })
-      } else {
-        const command = promptCommands(config).find((item) => item.name === event.command)
-        if (!command) {
-          // Returning would send the bare arguments to the model.
-          if (registered.has(event.command)) throw new Error(`/${event.command} is disabled in caveman.json`)
-          return
-        }
-        // Synthetic parts reach the model but are hidden from the transcript.
-        text.push({ text: visibleText(command.name, args) }, { text: command.instruction, synthetic: true })
-      }
-
-      // V1 keeps using its own array, so edit it in place; replacing
-      // `output.parts` has no effect. Keep attached files.
-      const attachments = output.parts.filter((part) => part.type !== 'text')
-      output.parts.splice(0, output.parts.length, ...text.map((part) => ({ type: 'text', ...part }) as Part), ...attachments)
-    },
-  }
-
-  return hooks
-}
-
-// ---------------------------------------------------------------------------
-// V2 implementation - used by OpenCode 2.x. V1 plugin hooks do not run in V2.
-// ---------------------------------------------------------------------------
 /**
  * Shows only `/command args` to the user and attaches the instructions as a skill.
  *
@@ -91,11 +28,11 @@ const cavemanV1: Plugin = async (input) => {
  * line; other clients may count from the start of the arguments. Keep whichever
  * matches the text.
  */
-export function commandPrompt(name: string, skillID: string, prompt: V2PromptInput): V2PromptInput {
+export function commandPrompt(name: string, skillID: string, prompt: Prompt): Prompt {
   const text = visibleText(name, (prompt.text ?? '').trimEnd())
   const prefix = `/${name} `.length
 
-  const align = <T extends { mention?: V2Mention }>(items: T[]): T[] =>
+  const align = <T extends { readonly mention?: Mention }>(items: readonly T[]): T[] =>
     items.map((item) => {
       const { mention } = item
       if (!mention) return item
@@ -109,15 +46,15 @@ export function commandPrompt(name: string, skillID: string, prompt: V2PromptInp
     text,
     ...(prompt.files && { files: align(prompt.files) }),
     ...(prompt.agents && { agents: align(prompt.agents) }),
-    skills: [...align(prompt.skills ?? []), { id: skillID }],
+    skills: [...align(prompt.skills ?? []), { id: skillID as Skill.ID }],
   }
 }
 
-const cavemanV2: V2Plugin = {
+const plugin: Plugin.Plugin = {
   id: 'caveman',
 
-  async setup(ctx: V2PluginContext) {
-    const projectDir = () => findProjectDir(ctx.location?.directory, ctx.location?.project?.directory)
+  async setup(ctx) {
+    const projectDir = () => findProjectDir(ctx.location.directory, ctx.location.project.directory)
     const readConfig = () => loadConfig({ projectDir: projectDir() }).config
     logConfigOnce(projectDir())
 
@@ -134,12 +71,12 @@ const cavemanV2: V2Plugin = {
     await ctx.skill.transform((editor) => {
       for (const command of promptCommands(config)) {
         editor.add({
-          id: command.skillID,
-          name: command.name,
+          id: command.skillID as Skill.ID,
+          name: command.name as Skill.Name,
           description: command.description,
           // Only the commands load these, so do not spend context advertising them.
           autoinvoke: false,
-          path: `skill://${command.skillID}/SKILL.md`,
+          path: `skill://${command.skillID}/SKILL.md` as Skill.Info['path'],
           content: command.instruction,
         })
       }
@@ -182,11 +119,5 @@ const cavemanV2: V2Plugin = {
     })
   },
 }
-// ---------------------------------------------------------------------------
-// Dual-generation default export.
-//   V1 calls `server()`; V2 reads `id` + `setup()` and ignores `server()`.
-// ---------------------------------------------------------------------------
-export default {
-  ...cavemanV2,
-  server: cavemanV1,
-}
+
+export default plugin

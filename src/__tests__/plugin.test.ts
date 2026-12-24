@@ -25,7 +25,7 @@ afterEach(() => {
   rmSync(directory, { recursive: true, force: true })
 })
 
-async function loadV2(location: object = { directory }) {
+async function loadPlugin(location: object = { directory, project: { directory } }) {
   const commands = new Map<string, any>()
   const skills = new Map<string, any>()
   const prompts: any[] = []
@@ -52,9 +52,9 @@ async function loadV2(location: object = { directory }) {
   return { commands, skills, prompts, synthetic, system }
 }
 
-describe('V2', () => {
+describe('plugin', () => {
   it('reads features from the project directory, not the process cwd', async () => {
-    const { commands, skills } = await loadV2()
+    const { commands, skills } = await loadPlugin()
     expect([...commands.keys()]).toEqual(['caveman', 'caveman-mode', 'caveman-commit'])
     expect([...skills.keys()]).toEqual(['caveman-plugin-commit'])
   })
@@ -62,13 +62,13 @@ describe('V2', () => {
   it('finds the repository root config from a subdirectory', async () => {
     const nested = join(directory, 'packages', 'a')
     mkdirSync(nested, { recursive: true })
-    const { commands } = await loadV2({ directory: nested, project: { directory } })
+    const { commands } = await loadPlugin({ directory: nested, project: { directory } })
     expect(commands.has('caveman-commit')).toBe(true)
     expect(commands.has('caveman-review')).toBe(false)
   })
 
   it('stops commands and injection once caveman.json disables them', async () => {
-    const { commands, prompts, synthetic, system } = await loadV2()
+    const { commands, prompts, synthetic, system } = await loadPlugin()
     await commands.get('caveman').execute({ sessionID: 's', prompt: { text: 'full' }, delivery: 'steer' })
     writeConfig({ caveman: false, commit: false })
     const run = (name: string, text: string) => commands.get(name).execute({ sessionID: 's', prompt: { text }, delivery: 'steer' })
@@ -80,7 +80,7 @@ describe('V2', () => {
   })
 
   it('attaches the commit instructions as a skill instead of prompt text', async () => {
-    const { commands, skills, prompts } = await loadV2()
+    const { commands, skills, prompts } = await loadPlugin()
     await commands.get('caveman-commit').execute({ sessionID: 's', prompt: { text: 'fix login' }, delivery: 'steer' })
     expect(prompts).toEqual([
       { sessionID: 's', text: '/caveman-commit fix login', skills: [{ id: 'caveman-plugin-commit' }], delivery: 'steer' },
@@ -89,7 +89,7 @@ describe('V2', () => {
   })
 
   it('switches mode without starting a model turn', async () => {
-    const { commands, prompts, synthetic, system } = await loadV2()
+    const { commands, prompts, synthetic, system } = await loadPlugin()
     expect(await system('s')).toBe('')
     await commands.get('caveman').execute({ sessionID: 's', prompt: { text: 'lite' }, delivery: 'steer' })
     expect(prompts).toEqual([])
@@ -111,47 +111,4 @@ describe('V2', () => {
       }
     })
   }
-})
-describe('V1', () => {
-  it('edits the host parts array in place and hides the instructions', async () => {
-    const hooks = await plugin.server({ directory } as any)
-    const file = { type: 'file', url: 'file:///a.ts' }
-    const parts: any[] = [{ type: 'text', text: '' }, file]
-    await hooks['command.execute.before']!(
-      { command: 'caveman-commit', sessionID: 's', arguments: 'fix login' },
-      { parts },
-    )
-    expect(parts).toEqual([
-      { type: 'text', text: '/caveman-commit fix login' },
-      { type: 'text', text: COMMIT_INSTRUCTION, synthetic: true },
-      file,
-    ])
-  })
-
-  it('rejects a registered command once caveman.json disables it', async () => {
-    const hooks = await plugin.server({ directory } as any)
-    await hooks.config!({} as any)
-    writeConfig({ caveman: false, commit: false, review: false })
-    const run = (command: string) =>
-      hooks['command.execute.before']!({ command, sessionID: 's', arguments: 'x' }, { parts: [] })
-    await expect(run('caveman')).rejects.toThrow('disabled')
-    await expect(run('caveman-commit')).rejects.toThrow('disabled')
-    // Never registered by this plugin, so it may belong to the user.
-    await run('caveman-review')
-  })
-
-  it('leaves foreign commands alone', async () => {
-    const hooks = await plugin.server({ directory } as any)
-    const parts: any[] = [{ type: 'text', text: 'x' }]
-    await hooks['command.execute.before']!({ command: 'other', sessionID: 's', arguments: '' }, { parts })
-    expect(parts).toEqual([{ type: 'text', text: 'x' }])
-  })
-
-  it('injects the selected mode', async () => {
-    const hooks = await plugin.server({ directory } as any)
-    await hooks['command.execute.before']!({ command: 'caveman', sessionID: 's', arguments: 'ultra' }, { parts: [] })
-    const output = { system: [] as string[] }
-    await hooks['experimental.chat.system.transform']!({ sessionID: 's' } as any, output)
-    expect(output.system.join()).toContain('Ultra intensity')
-  })
 })
