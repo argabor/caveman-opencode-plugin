@@ -45,6 +45,10 @@ The V2 half uses the V2 domain APIs:
 
 - `ctx.session.hook("context", ...)` replaces the V1 `experimental.chat.system.transform` hook for system-prompt injection.
 - `ctx.command.transform(...)` replaces the V1 `config` + `command.execute.before` pair for the `/caveman*` commands.
+- `ctx.skill.transform(...)` registers the commit and review instructions as skills, so the commands can attach them without copying them into your prompt.
+- `ctx.storage` keeps the mode you chose for a session across restarts.
+
+The V2 half is tested with OpenCode 2.6.7.
 
 `caveman.json` is read from the same locations on both generations (project root, then `$XDG_CONFIG_HOME/opencode/`).
 
@@ -116,16 +120,20 @@ Both files are merged per key, so a global `defaultMode` is kept unless the proj
 
 | Command | Description |
 |---------|-------------|
-| `/caveman <mode>` | Switch caveman mode |
-| `/caveman-commit <diff>` | Generate conventional commit message |
-| `/caveman-review <code>` | One-line code review |
+| `/caveman [mode]` | Switch caveman mode, or show the current one. `/caveman-mode` is an alias. |
+| `/caveman-commit [diff or hint]` | Write a Conventional Commits message. Without a diff it looks at the staged or uncommitted changes (Git or SVN). |
+| `/caveman-review [code, path or hint]` | Review code with one line per finding. Without arguments it reviews the uncommitted changes. |
+
+The transcript shows only what you typed, for example `/caveman-commit fix login redirect`; the instructions go to the model separately. On V2, switching mode does not start a model turn.
+
+Commit messages are never hard-wrapped: each paragraph and bullet stays on one line, however long.
 
 ## Modes
 
 | Mode | Description |
 |------|-------------|
 | `lite` | Light compression, keep some filler |
-| `full` | Full caveman rules (default) |
+| `full` | Full caveman rules |
 | `ultra` | Maximum brevity |
 | `wenyan-lite` | Lite in classical Chinese style |
 | `wenyan-full` | Full classical Chinese style |

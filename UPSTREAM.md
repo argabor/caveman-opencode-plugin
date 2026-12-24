@@ -22,8 +22,10 @@ The prompt strings in `src/skills/*.ts` carry upstream's behavioral rules, inten
 | **caveman-compress** | Not included — pair with [opencode-dcp](https://github.com/Opencode-DCP/opencode-dynamic-context-pruning) | Included |
 | **caveman-help** | Not included — OpenCode has `/help` built-in | Included |
 | **caveman-shrink / cavecrew** | Not included — MCP middleware, OpenCode not affected | Included |
-| **Auto-activation** | Via hook `experimental.chat.system.transform` with session state | Via flag file, env vars, `CAVEMAN_DEFAULT_MODE` |
-| **Mode persistence** | Per-session in-memory (via `state.ts`) | File-based flag files |
+| **Auto-activation** | Via `experimental.chat.system.transform` (V1) or the `context` session hook (V2) with session state | Via flag file, env vars, `CAVEMAN_DEFAULT_MODE` |
+| **Mode persistence** | Per session: plugin storage on V2, in memory on V1 (via `state.ts`) | File-based flag files |
+| **Commit body wrapping** | Never hard-wrapped | Wrapped at 72 chars |
+| **Commit/review input** | Falls back to the Git or SVN working copy when no diff is given | Not specified |
 | **Multi-agent support** | No — OpenCode single-agent | 30+ agents |
 | **Config** | `caveman.json` (project or global) | `~/.config/caveman/config.json` + env vars |
 
