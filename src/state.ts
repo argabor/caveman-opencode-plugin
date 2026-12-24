@@ -1,42 +1,28 @@
+import { isCavemanMode } from './config'
 import type { CavemanMode } from './config'
 
-export interface CavemanState {
-  currentMode: CavemanMode
-  initialized: boolean
+/** The part of the `ctx.storage` API used to keep modes across restarts. */
+export interface ModeStorage {
+  get(key: string): Promise<unknown>
+  set(key: string, value: string): Promise<void>
 }
 
-const stateMap = new Map<string, CavemanState>()
+export interface ModeStore {
+  get(sessionID: string, defaultMode: CavemanMode): Promise<CavemanMode>
+  set(sessionID: string, mode: CavemanMode): Promise<void>
+}
 
-export function getState(sessionId: string): CavemanState {
-  if (!stateMap.has(sessionId)) {
-    stateMap.set(sessionId, {
-      currentMode: 'off',
-      initialized: false,
-    })
+/**
+ * Holds the mode the user explicitly chose in each session. Sessions without a
+ * choice follow `defaultMode`.
+ */
+export function createModeStore(storage: ModeStorage): ModeStore {
+  const key = (sessionID: string) => `mode/${sessionID}`
+  return {
+    async get(sessionID, defaultMode) {
+      const stored = await storage.get(key(sessionID))
+      return isCavemanMode(stored) ? stored : defaultMode
+    },
+    set: (sessionID, mode) => storage.set(key(sessionID), mode),
   }
-  return stateMap.get(sessionId)!
-}
-
-export function setMode(sessionId: string, mode: CavemanMode): void {
-  const state = getState(sessionId)
-  state.currentMode = mode
-  state.initialized = true
-}
-
-export function getMode(sessionId: string): CavemanMode {
-  return getState(sessionId).currentMode
-}
-
-export type TurnDecision = { inject: true; mode: CavemanMode } | { inject: false }
-
-export function resolveInjection(state: CavemanState, defaultMode: CavemanMode): TurnDecision {
-  if (!state.initialized) {
-    state.initialized = true
-    if (defaultMode === 'off') return { inject: false }
-    state.currentMode = defaultMode
-    return { inject: true, mode: defaultMode }
-  }
-
-  if (state.currentMode === 'off') return { inject: false }
-  return { inject: true, mode: state.currentMode }
 }
