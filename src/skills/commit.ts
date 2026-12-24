@@ -16,6 +16,7 @@ Subject line:
 Body:
 - Always for breaking changes, security fixes, data migrations and reverts. Never compress these into subject-only
 - Otherwise only for non-obvious why, migration notes or linked issues. Skip it when subject is self-explanatory
+- State old behavior or impact only after tracing it through the code with concrete values. Cannot confirm it: give the cause and leave the effect out
 - Never hard-wrap: each paragraph and each bullet stays on one line, however long. Line breaks only between paragraphs, bullets and trailers
 - Bullets with - not *
 - Reference issues/PRs at end: Closes #42, Refs #17
