@@ -101,8 +101,8 @@ Behavior mirrors [JuliusBrussee/caveman](https://github.com/JuliusBrussee/cavema
 ```
 
 - `enabled` — master switch
-- `defaultMode` — mode on session start (`lite`, `full`, `ultra`, `wenyan-lite`, `wenyan-full`, `wenyan-ultra`, `off`)
-- `features` — toggle individual features:
+- `defaultMode` — mode for sessions where you have not chosen one (`lite`, `full`, `ultra`, `wenyan-lite`, `wenyan-full`, `wenyan-ultra`, `off`). Without a `caveman.json` it is `off`.
+- `features` — toggle individual features; commands of a disabled feature are not registered:
   - `caveman` — enable caveman communication mode
   - `commit` — enable `/caveman-commit` command
   - `review` — enable `/caveman-review` command
