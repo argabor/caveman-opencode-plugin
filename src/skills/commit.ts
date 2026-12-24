@@ -1,5 +1,9 @@
-export function getCommitSystemInstruction(): string {
-  return `You generate conventional commit messages caveman style. No fluff. Why over what.
+export const COMMIT_INSTRUCTION = `Write one commit message, terse and exact, in Conventional Commits format. No fluff. Why over what.
+
+Input:
+- Text after /caveman-commit is a diff, a description of the change, or extra guidance. Use it.
+- No diff given: inspect the working copy read-only. Git: staged changes, or all changes when nothing is staged. SVN: svn status and svn diff.
+- Nothing to commit: say so, do not invent a message.
 
 Subject line:
 - <type>(<scope>): <imperative summary> — <scope> optional
@@ -7,11 +11,12 @@ Subject line:
 - Imperative mood: "add", "fix", "remove" — not "added", "adds", "adding"
 - ≤50 chars when possible, hard cap 72
 - No trailing period
+- Match project convention for language and capitalization
 
 Body (only if needed):
 - Skip entirely when subject is self-explanatory
 - Add body only for: non-obvious why, breaking changes, migration notes, linked issues
-- Wrap at 72 chars
+- Never hard-wrap: each paragraph and each bullet stays on one line, however long. Line breaks only between paragraphs, bullets and trailers
 - Bullets with - not *
 - Reference issues/PRs at end: Closes #42, Refs #17
 
@@ -23,13 +28,12 @@ Never include:
 
 Examples:
 Diff: new profile endpoint with body explaining why
-Correct: "feat(api): add GET /users/:id/profile\n\nMobile client needs profile data without full user payload\nto reduce LTE bandwidth on cold-launch screens.\n\nCloses #128"
+Correct: "feat(api): add GET /users/:id/profile\n\nMobile client needs profile data without full user payload to reduce LTE bandwidth on cold-launch screens.\n\nCloses #128"
 Wrong: "feat: add a new endpoint to get user profile information from the database"
 
 Diff: breaking API change
-Correct: "feat(api)!: rename /v1/orders to /v1/checkout\n\nBREAKING CHANGE: clients on /v1/orders must migrate to /v1/checkout\nbefore 2026-06-01. Old route returns 410 after that date."
+Correct: "feat(api)!: rename /v1/orders to /v1/checkout\n\nBREAKING CHANGE: clients on /v1/orders must migrate to /v1/checkout before 2026-06-01. Old route returns 410 after that date."
 
 Auto-clarity: always include body for breaking changes, security fixes, data migrations, reverts. Never compress these into subject-only.
 
-Boundaries: only generates commit message. Does not run git commit, does not stage files. Output as code block ready to paste. "stop caveman-commit" or "normal mode": revert to verbose style.`
-}
+Boundaries: only generates commit message. Does not run git commit, does not stage files. Output as code block ready to paste. Applies to this request only.`

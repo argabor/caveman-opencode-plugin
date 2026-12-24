@@ -27,7 +27,6 @@
   "scripts": {
     "build": "bun run build.ts && tsc --emitDeclarationOnly",
     "dev": "opencode plugin dev",
-    "setup": "bun run src/setup.ts",
     "test": "bun test",
     "test:watch": "bun test --watch"
   },

@@ -6,8 +6,8 @@
  * be resolvable. Keeping the types local avoids any runtime/type resolution
  * dependency on the V2 package, so a single build works on both generations.
  *
- * Reference: https://opencode.ai/v2/docs/build/plugins
- * Mirrored against the V2 plugin API as of @opencode/plugin 2.x.
+ * Reference: https://opencode.ai/docs/build/plugins/server
+ * Mirrored against the V2 plugin API of @opencode/plugin 2.6.7.
  */
 
 export interface V2SystemPart {
@@ -23,8 +23,17 @@ export interface V2ContextEvent {
   options: Record<string, unknown>
 }
 
+export interface V2Mention {
+  start: number
+  end: number
+  text: string
+}
+
 export interface V2PromptInput {
   text?: string
+  files?: { uri: string; mention?: V2Mention }[]
+  agents?: { name: string; mention?: V2Mention }[]
+  skills?: { id: string; mention?: V2Mention }[]
   [key: string]: unknown
 }
 
@@ -54,6 +63,32 @@ export interface V2SessionDomain {
     callback: (event: V2ContextEvent) => Promise<void> | void,
   ): Promise<V2Registration>
   prompt(input: Record<string, unknown>): Promise<unknown>
+  synthetic(input: {
+    sessionID: string
+    text: string
+    /** Shown in the transcript instead of `text`. */
+    description?: string
+    /** `false` adds the message without starting the agent. */
+    resume?: boolean
+  }): Promise<unknown>
+}
+
+export interface V2Skill {
+  id: string
+  name: string
+  description?: string
+  autoinvoke?: boolean
+  path: string
+  content: string
+}
+
+export interface V2SkillDomain {
+  transform(callback: (editor: { add(skill: V2Skill): void }) => void): Promise<V2Registration>
+}
+
+export interface V2Storage {
+  get(key: string): Promise<unknown>
+  set(key: string, value: string): Promise<void>
 }
 
 export interface V2CommandDomain {
@@ -72,6 +107,8 @@ export interface V2PluginContext {
   options: Record<string, unknown>
   session: V2SessionDomain
   command: V2CommandDomain
+  skill: V2SkillDomain
+  storage: V2Storage
 }
 
 /** The V2 half of the dual-generation default export. */

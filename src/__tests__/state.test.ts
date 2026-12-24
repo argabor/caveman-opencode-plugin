@@ -1,25 +1,33 @@
 import { describe, it, expect } from 'bun:test'
-import { getState, getMode, setMode } from '../state'
+import { createModeStore } from '../state'
 
-describe('state', () => {
-  it('defaults to off and uninitialized', () => {
-    const s = getState('sess-a')
-    expect(s.currentMode).toBe('off')
-    expect(s.initialized).toBe(false)
+function memoryStorage() {
+  const data = new Map<string, unknown>()
+  return {
+    data,
+    get: async (key: string) => data.get(key),
+    set: async (key: string, value: string) => void data.set(key, value),
+  }
+}
+
+describe('createModeStore', () => {
+  it('follows the default until the user picks a mode', async () => {
+    const store = createModeStore()
+    expect(await store.get('a', 'full')).toBe('full')
+    await store.set('a', 'off')
+    expect(await store.get('a', 'full')).toBe('off')
+    expect(await store.get('b', 'full')).toBe('full')
   })
 
-  it('setMode updates mode and marks the session initialized', () => {
-    setMode('sess-b', 'full')
-    expect(getMode('sess-b')).toBe('full')
-    expect(getState('sess-b').initialized).toBe(true)
+  it('restores the mode from storage after a restart', async () => {
+    const storage = memoryStorage()
+    await createModeStore(storage).set('a', 'ultra')
+    expect(await createModeStore(storage).get('a', 'off')).toBe('ultra')
   })
 
-  it('getState returns same instance for same id', () => {
-    const s1 = getState('sess-c')
-    setMode('sess-c', 'ultra')
-    const s2 = getState('sess-c')
-    expect(s2.currentMode).toBe('ultra')
-    expect(s2.initialized).toBe(true)
-    expect(s1).toBe(s2)
+  it('ignores an invalid stored value', async () => {
+    const storage = memoryStorage()
+    storage.data.set('mode/a', 'banana')
+    expect(await createModeStore(storage).get('a', 'lite')).toBe('lite')
   })
 })
